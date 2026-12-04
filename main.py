@@ -1,119 +1,111 @@
-import os,json,urllib.request as rq,urllib.error as er
-F=0xFFFFFFFF;E=0x0F0F0F0F;O=0xF0F0F0F0;C0=0xEEEEEEEE;C3=0x77777777
-def a(b):return(((b&E&C0)<<3)|((b&O)<<4))&F
-def b(b):return(((b&E)<<4)|((b&O&C3)<<5))&F
-def c(b):return((b&E&C0)>>5)|((b&O)>>4)
-def d(b):return((b&E)>>4)|((b&O&C3)>>3)
-H=[a,b,c,d];I=[d,c,b,a]
-def q(x):return x.bit_length()-1
-N=["abcdefgh"[2*(s&3)+(s>>2&1)]+"12345678"[s>>2]for s in range(32)]
-X=[-1,6,3,6,1,1,1,0,1,5,5,2,4,7,7,3,6,10,10,7,11,14,14,10,16,17,17,17,0,0,0,-1];Xw=X[::-1]
-Y=[-5,1,4,-2,1,7,4,-2,1,7,10,4,7,13,10,4,4,10,13,7,4,10,7,1,-2,4,7,1,-2,4,1,-5]
-MT=100000;Q={};R={}
-def M(bd,sd,mv):
- B=list(bd);fr,to,cp,cr,_=mv;fb=1<<fr;tb=1<<to;om=sd*2;ok=om+1;fm=2-om;fk=fm+1
- B[fm]&=~cp;B[fk]&=~cp
- if B[ok]&fb:B[ok]^=fb|tb
- elif cr:B[om]^=fb;B[ok]|=tb
- else:B[om]^=fb|tb
+import json,os,urllib.request as U
+DK=0xAA55AA55AA55AA55;NA=0xFEFEFEFEFEFEFEFE;NH=0x7F7F7F7F7F7F7F7F
+MD=[[(7,NA),(9,NH)],[(-9,NA),(-7,NH)]];KD=MD[0]+MD[1];KV=130
+MPB=[(0,0,2,4,7,11,16,0)[s>>3]+(3 if 2<=s>>3<=5 and 2<=s&7<=5 else 0)-(s&7 in(0,7))+(8 if s in(2,6)else 4 if s==4 else 0)for s in range(64)]
+MPW=[MPB[63-s]for s in range(64)]
+KP=[3*(min(s&7,7-(s&7))+min(s>>3,7-(s>>3)))-6 for s in range(64)]
+def bits(x):
+ while x:b=x&-x;yield b.bit_length()-1;x^=b
+def mk(bd,m,sd):
+ B=list(bd);f,t,c,w=m;fb=1<<f;j=2*sd;i=j+(0 if B[j]&fb else 1)
+ B[i]^=fb;B[j+1 if w else i]|=1<<t;B[2-j]&=~c;B[3-j]&=~c
  return tuple(B)
-def J(bd,sd,sq,kg,pa,cp,out,md):
- fo=bd[2]|bd[3]if sd==0 else bd[0]|bd[1];oc=bd[0]|bd[1]|bd[2]|bd[3];ex=0;sb=1<<sq
- for k2 in((0,1,2,3)if kg else md):
-  mb=H[k2](sb)
-  if not mb or not fo&mb:continue
-  lb=H[k2](mb)
-  if not lb or oc&lb:continue
-  ex=1;la=q(lb)
-  if not kg and(la>=28 if sd==0 else la<4):out.append((pa[0],la,cp|mb,1,pa+(la,)))
-  elif not J(M(bd,sd,(sq,la,mb,0,0)),sd,la,kg,pa+(la,),cp|mb,out,md):out.append((pa[0],la,cp|mb,0,pa+(la,)))
- return ex
-def G(bd,sd):
- Bm,Bk,Wm,Wk=bd
- if sd==0:om,ok,fo,md=Bm,Bk,Wm|Wk,(0,1)
- else:om,ok,fo,md=Wm,Wk,Bm|Bk,(2,3)
- em=F^Bm^Bk^Wm^Wk;out=[];cs=0
- for pc,ds in((om,md),(ok,range(4))):
-  for k2 in ds:
-   t=H[k2](pc)&fo;cs|=I[k2](t&I[k2](em))&pc
- if cs:
-  while cs:
-   lb=cs&-cs;cs^=lb;sq=q(lb);J(bd,sd,sq,ok&lb,(sq,),0,out,md)
-  return out
- for pc,ds,ism in((om,md,1),(ok,range(4),0)):
-  for k2 in ds:
-   t=H[k2](pc)&em
-   while t:
-    lb=t&-t;t^=lb;to=q(lb);fr=q(I[k2](lb))
-    out.append((fr,to,0,1 if ism and(to>=28 if sd==0 else to<4)else 0,(fr,to)))
- return out
-def ps(m,T):
- s=0
- while m:lb=m&-m;s+=T[q(lb)];m^=lb
- return s
-def EV(bd):
- if bd in R:return R[bd]
- Bm,Bk,Wm,Wk=bd
- mt=100*(Bm.bit_count()-Wm.bit_count())+140*(Bk.bit_count()-Wk.bit_count());s=mt+mt*(24-(Bm|Bk|Wm|Wk).bit_count())//96+ps(Bm,X)-ps(Wm,Xw)+ps(Bk,Y)-ps(Wk,Y)
- R[bd]=s;return s
-def S(bd,sd,dep,al,be,ply,nc):
- global Z;Z+=1
- if Z>12000:raise EOFError
+def dfs(bd,sd,f,sq,cp,isk,out):
+ o=bd[0]|bd[1]|bd[2]|bd[3];ene=bd[0]|bd[1]if sd else bd[2]|bd[3];emp=~o&DK;more=0
+ for d,ms in(KD if isk else MD[sd]):
+  m=sq+d;l=sq+2*d
+  if 0<=l<64 and(1<<sq)&ms and(1<<m)&ms and ene>>m&1 and emp>>l&1:
+   more=1;nb=mk(bd,(sq,l,1<<m,0),sd)
+   if not isk and l>>3==7-7*sd:out.append((f,l,cp|(1<<m),1))
+   else:dfs(nb,sd,f,l,cp|(1<<m),isk,out)
+ if not more and cp:out.append((f,sq,cp,0))
+def gen(bd,sd):
+ men,kng=bd[2*sd],bd[2*sd+1];emp=~(bd[0]|bd[1]|bd[2]|bd[3])&DK;caps=[];PK=(men,0),(kng,1)
+ for p,isk in PK:
+  for sq in bits(p):dfs(bd,sd,sq,sq,0,isk,caps)
+ if caps:return caps,1
+ steps=[]
+ for p,isk in PK:
+  for d,ms in(KD if isk else MD[sd]):
+   for l in bits(((p&ms)<<d if d>0 else(p&ms)>>-d)&emp):steps.append((l-d,l,0,not isk and l>>3==7-7*sd))
+ return steps,0
+def ev(bd):
+ bm,bk,wm,wk=bd;mat=(bm.bit_count()-wm.bit_count())*100+(bk.bit_count()-wk.bit_count())*KV;s=mat
+ for b,t,v in((bm,MPB,1),(bk,KP,1),(wm,MPW,-1),(wk,KP,-1)):
+  for i in bits(b):s+=v*t[i]
+ return s+mat*(24-(bm|bk|wm|wk).bit_count())//96
+INF=9**9;TT={};ND=0;BUD=15000
+def srch(bd,sd,d,al,be,ply,nc):
+ global ND;ND+=1
+ if ND>BUD:raise Exception
  if nc>=40:return 0
- key=(bd,sd);hit=Q.get(key)
- if hit and hit[0]>=dep:
-  vv,fl=hit[1],hit[2]
-  if fl==0:return vv
-  if fl==1:al=max(al,vv)
-  else:be=min(be,vv)
-  if al>=be:return vv
- mv=G(bd,sd)
- if not mv:return-MT+ply
- if dep<=0 and not mv[0][2]:
-  e=EV(bd);return e if sd==0 else-e
- if hit:
-  t=hit[3]
-  if t in mv:mv.remove(t);mv.insert(0,t)
- bs=-MT*2;bm=mv[0];a0=al
- for i,m in enumerate(mv):
-  nb=M(bd,sd,m);nn=0 if m[2]else nc+1
-  if i==0:vv=-S(nb,1-sd,dep-1,-be,-al,ply+1,nn)
+ key=bd+(sd,);ttm=None;e=TT.get(key)
+ if e:
+  ttm=e[3]
+  if e[0]>=d:
+   if e[1]==0:return e[2]
+   if e[1]==1:al=max(al,e[2])
+   else:be=min(be,e[2])
+   if al>=be:return e[2]
+ M,ic=gen(bd,sd)
+ if not M:return ply-10**5
+ if d<=0 and not ic:return ev(bd)*(1-2*sd)
+ ek=bd[3]if sd==0 else bd[1]
+ M.sort(key=lambda m:-(m==ttm)*9**9-((m[2]).bit_count()*100+(m[2]&ek).bit_count()*30+10000 if m[2]else 0)-m[3]*5000)
+ best=-INF;bm_=None;a=al
+ for i,m in enumerate(M):
+  nb=mk(bd,m,sd);nnc=0 if m[2]else nc+1
+  nd=d-2 if(i>=3 and d>=3 and not m[2]and not ic)else d-1
+  if i==0:sc=-srch(nb,sd^1,nd,-be,-a,ply+1,nnc)
   else:
-   rd=dep-2 if dep>=3 and i>=3 and not(m[2]or m[3])else dep-1
-   vv=-S(nb,1-sd,rd,-al-1,-al,ply+1,nn)
-   if al<vv<be:vv=-S(nb,1-sd,dep-1,-be,-al,ply+1,nn)
-  if vv>bs:bs,bm=vv,m
-  if vv>al:al=vv
-  if al>=be:break
- if dep>0:
-  if len(Q)>400000:Q.clear()
-  Q[key]=(dep,bs,0 if a0<bs<be else(1 if bs>=be else 2),bm)
- return bs
-def C(pos,legal):
- global Z
- sd=pos[33]=='w';nc=int(pos[35:]);B=[sum(1<<i for i,ch in enumerate(pos[:32])if ch==c)for c in'bBwW']
- bd=tuple(B);mv=G(bd,sd)
- if len(mv)==1:return''.join(N[s]for s in mv[0][4])
- bs=mv[0];Z=0
- try:
-  for dep in range(1,60):
-   al=-MT*2;cur=bs;mv.sort(key=lambda m:0 if m==bs else 1)
-   for m in mv:
-    vv=-S(M(bd,sd,m),1-sd,dep-1,-MT*2,-al,1,0 if m[2]else nc+1)
-    if vv>al:al,cur=vv,m
-   bs=cur
-   if al>MT-1000 or Z>12000:break
- except EOFError:pass
- s=''.join(N[x]for x in bs[4]);return s if s in legal else legal[0]
-def P(p,o):return json.loads(rq.urlopen(rq.Request(os.environ['MAKEFUN_ENV_URL']+p,data=json.dumps(o).encode(),headers={'Content-Type':'application/json'})).read())
-g=P('/game',{})
-while g['status']!='done':
- st=g['status']
- if st=='your_move':
-  legal=g['legal_moves'];mv=C(g['position'],legal)
-  try:g=P('/move',{'game':g['game'],'move':mv})
-  except er.HTTPError:
-   try:g=P('/move',{'game':g['game'],'move':legal[0]})
-   except er.HTTPError:g=P('/resign',{'game':g['game']})
- elif st=='over':g=P('/game',{})
- else:break
+   sc=-srch(nb,sd^1,nd,-a-1,-a,ply+1,nnc)
+   if a<sc<be:sc=-srch(nb,sd^1,d-1,-be,-a,ply+1,nnc)
+  if sc>best:
+   best=sc;bm_=m
+   if sc>a:
+    a=sc
+    if a>=be:break
+ if len(TT)>4e5:TT.clear()
+ TT[key]=(d,0 if al<best<be else(1 if best>=be else 2),best,bm_)
+ return best
+def root(bd,sd,M,nc):
+ global ND;ND=0;M=M[:];best=M[0]
+ for d in range(1,65):
+  try:
+   a=-INF;cur=None;cb=-INF
+   if d>1:M.sort(key=lambda m:m!=best)
+   for i,m in enumerate(M):
+    nb=mk(bd,m,sd);nnc=0 if m[2]else nc+1
+    if i==0:sc=-srch(nb,sd^1,d-1,-INF,-a,1,nnc)
+    else:
+     sc=-srch(nb,sd^1,d-1,-a-1,-a,1,nnc)
+     if a<sc<INF:sc=-srch(nb,sd^1,d-1,-INF,-a,1,nnc)
+    if sc>cb:cb=sc;cur=m
+    if sc>a:a=sc
+   best=cur
+  except Exception:break
+ return best
+def choose(g):
+ L=g["legal_moves"]
+ if len(L)==1:return L[0]
+ ps=g["position"].split();B=[0,0,0,0]
+ for i,ch in enumerate(ps[0]):
+  if ch!=".":B["bBwW".index(ch)]|=1<<(i//4*8+i%4*2+(i//4&1))
+ bd=tuple(B);sd=0 if ps[1]=="b"else 1
+ M=[]
+ for s in L:
+  sqs=[(int(s[i+1])-1)*8+ord(s[i])-97 for i in range(0,len(s),2)];cp=0
+  for j in range(len(sqs)-1):
+   if abs(sqs[j+1]-sqs[j])>9:cp|=1<<(sqs[j]+sqs[j+1])//2
+  f,t=sqs[0],sqs[-1]
+  M.append((f,t,cp,B[2*sd]>>f&1 and t>>3==7-7*sd))
+ return L[M.index(root(bd,sd,M,g["no_capture_plies"]))]
+def post(p,b):
+ r=U.Request(os.getenv("MAKEFUN_ENV_URL")+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ with U.urlopen(r)as x:return json.load(x)
+while True:
+ g=post("/game",{})
+ if g["status"]=="done":break
+ while g["status"]=="your_move":
+  try:g=post("/move",{"game":g["game"],"move":choose(g)})
+  except Exception:g=post("/move",{"game":g["game"],"move":g["legal_moves"][0]})
