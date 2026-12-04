@@ -1,132 +1,119 @@
-import json,os,sys,urllib.request as U
-E=os.environ.get("MAKEFUN_ENV_URL")or sys.exit(1)
-XY=[((i%4)*2+(i//4)%2,i//4)for i in range(32)]
-NM=["abcdefgh"[x]+str(y+1)for x,y in XY]
-IX={p:i for i,p in enumerate(XY)}
-ST=[];JU=[]
-for x,y in XY:
- a=[];b=[]
- for dx in(-1,1):
-  for dy in(-1,1):
-   if(x+dx,y+dy)in IX:
-    a.append((IX[(x+dx,y+dy)],dy))
-    if(x+2*dx,y+2*dy)in IX:b.append((IX[(x+dx,y+dy)],IX[(x+2*dx,y+2*dy)],dy))
- ST.append(a);JU.append(b)
-MP=[6,2,4,6,9,13,18];MT=100000;BG=[12000];ND=[0];TT={};HS={}
-def GC(b,s,i,p,c,o):
- v=b[i];k=abs(v)==2;f=1 if s>0 else-1;fr=7 if s>0 else 0
- for j,l,dy in JU[i]:
-  if b[j]*s<0 and b[l]==0 and(k or dy==f):
-   n=b[:];n[i]=0;n[j]=0;cr=not k and XY[l][1]==fr;n[l]=2*s if cr else v
-   if cr:o.append((p+(l,),c+(j,),1))
-   else:
-    t=len(o);GC(n,s,l,p+(l,),c+(j,),o)
-    if len(o)==t:o.append((p+(l,),c+(j,),0))
-def GN(b,s):
- o=[]
- for i in range(32):
-  if b[i]*s>0:GC(b,s,i,(i,),(),o)
- if o:return o
- f=1 if s>0 else-1;fr=7 if s>0 else 0
- for i in range(32):
-  v=b[i]
-  if v*s>0:
-   k=abs(v)==2
-   for j,dy in ST[i]:
-    if b[j]==0 and(k or dy==f):o.append(((i,j),(),1 if not k and XY[j][1]==fr else 0))
- return o
-def AP(b,m,s):
- p,c,cr=m;n=b[:];v=n[p[0]];n[p[0]]=0
- for x in c:n[x]=0
- n[p[-1]]=2*s if cr else v;return n
-def EV(b,s):
- mt=ps=tt=mb=0
- for i in range(32):
-  v=b[i]
-  if not v:continue
-  tt+=1;g=1 if v>0 else-1;x,y=XY[i]
-  if abs(v)==1:
-   mt+=g*100;ps+=g*(MP[y if v>0 else 7-y]+(3 if 2<=x<=5 else 0))
+import os,json,urllib.request as rq,urllib.error as er
+F=0xFFFFFFFF;E=0x0F0F0F0F;O=0xF0F0F0F0;C0=0xEEEEEEEE;C3=0x77777777
+def a(b):return(((b&E&C0)<<3)|((b&O)<<4))&F
+def b(b):return(((b&E)<<4)|((b&O&C3)<<5))&F
+def c(b):return((b&E&C0)>>5)|((b&O)>>4)
+def d(b):return((b&E)>>4)|((b&O&C3)>>3)
+H=[a,b,c,d];I=[d,c,b,a]
+def q(x):return x.bit_length()-1
+N=["abcdefgh"[2*(s&3)+(s>>2&1)]+"12345678"[s>>2]for s in range(32)]
+X=[-1,6,3,6,1,1,1,0,1,5,5,2,4,7,7,3,6,10,10,7,11,14,14,10,16,17,17,17,0,0,0,-1];Xw=X[::-1]
+Y=[-5,1,4,-2,1,7,4,-2,1,7,10,4,7,13,10,4,4,10,13,7,4,10,7,1,-2,4,7,1,-2,4,1,-5]
+MT=100000;Q={};R={}
+def M(bd,sd,mv):
+ B=list(bd);fr,to,cp,cr,_=mv;fb=1<<fr;tb=1<<to;om=sd*2;ok=om+1;fm=2-om;fk=fm+1
+ B[fm]&=~cp;B[fk]&=~cp
+ if B[ok]&fb:B[ok]^=fb|tb
+ elif cr:B[om]^=fb;B[ok]|=tb
+ else:B[om]^=fb|tb
+ return tuple(B)
+def J(bd,sd,sq,kg,pa,cp,out,md):
+ fo=bd[2]|bd[3]if sd==0 else bd[0]|bd[1];oc=bd[0]|bd[1]|bd[2]|bd[3];ex=0;sb=1<<sq
+ for k2 in((0,1,2,3)if kg else md):
+  mb=H[k2](sb)
+  if not mb or not fo&mb:continue
+  lb=H[k2](mb)
+  if not lb or oc&lb:continue
+  ex=1;la=q(lb)
+  if not kg and(la>=28 if sd==0 else la<4):out.append((pa[0],la,cp|mb,1,pa+(la,)))
+  elif not J(M(bd,sd,(sq,la,mb,0,0)),sd,la,kg,pa+(la,),cp|mb,out,md):out.append((pa[0],la,cp|mb,0,pa+(la,)))
+ return ex
+def G(bd,sd):
+ Bm,Bk,Wm,Wk=bd
+ if sd==0:om,ok,fo,md=Bm,Bk,Wm|Wk,(0,1)
+ else:om,ok,fo,md=Wm,Wk,Bm|Bk,(2,3)
+ em=F^Bm^Bk^Wm^Wk;out=[];cs=0
+ for pc,ds in((om,md),(ok,range(4))):
+  for k2 in ds:
+   t=H[k2](pc)&fo;cs|=I[k2](t&I[k2](em))&pc
+ if cs:
+  while cs:
+   lb=cs&-cs;cs^=lb;sq=q(lb);J(bd,sd,sq,ok&lb,(sq,),0,out,md)
+  return out
+ for pc,ds,ism in((om,md,1),(ok,range(4),0)):
+  for k2 in ds:
+   t=H[k2](pc)&em
+   while t:
+    lb=t&-t;t^=lb;to=q(lb);fr=q(I[k2](lb))
+    out.append((fr,to,0,1 if ism and(to>=28 if sd==0 else to<4)else 0,(fr,to)))
+ return out
+def ps(m,T):
+ s=0
+ while m:lb=m&-m;s+=T[q(lb)];m^=lb
+ return s
+def EV(bd):
+ if bd in R:return R[bd]
+ Bm,Bk,Wm,Wk=bd
+ mt=100*(Bm.bit_count()-Wm.bit_count())+140*(Bk.bit_count()-Wk.bit_count());s=mt+mt*(24-(Bm|Bk|Wm|Wk).bit_count())//96+ps(Bm,X)-ps(Wm,Xw)+ps(Bk,Y)-ps(Wk,Y)
+ R[bd]=s;return s
+def S(bd,sd,dep,al,be,ply,nc):
+ global Z;Z+=1
+ if Z>12000:raise EOFError
+ if nc>=40:return 0
+ key=(bd,sd);hit=Q.get(key)
+ if hit and hit[0]>=dep:
+  vv,fl=hit[1],hit[2]
+  if fl==0:return vv
+  if fl==1:al=max(al,vv)
+  else:be=min(be,vv)
+  if al>=be:return vv
+ mv=G(bd,sd)
+ if not mv:return-MT+ply
+ if dep<=0 and not mv[0][2]:
+  e=EV(bd);return e if sd==0 else-e
+ if hit:
+  t=hit[3]
+  if t in mv:mv.remove(t);mv.insert(0,t)
+ bs=-MT*2;bm=mv[0];a0=al
+ for i,m in enumerate(mv):
+  nb=M(bd,sd,m);nn=0 if m[2]else nc+1
+  if i==0:vv=-S(nb,1-sd,dep-1,-be,-al,ply+1,nn)
   else:
-   mt+=g*275;ps+=g*((7-abs(2*x-7))+(7-abs(2*y-7)))
-  f=1 if v>0 else-1;k=abs(v)==2
-  for j,dy in ST[i]:
-   if b[j]==0 and(k or dy==f):mb+=g
- return s*(mt*(48-tt)//24+ps+3*mb)
-def OD(ms,b,tm):
- def ky(m):
-  p,c,cr=m;v=sum(300 if abs(b[x])==2 else 100 for x in c)+250*cr+min(HS.get((p[0],p[-1]),0),80)
-  return-(v+1000000*(m==tm))
- return sorted(ms,key=ky)
-class AB(Exception):pass
-def QS(b,s,a,be,nc,pl):
- ND[0]+=1
- if ND[0]>BG[0]:raise AB
- if nc>=40:return 0
- ms=GN(b,s)
- if not ms:return-MT+pl
- if not ms[0][1]:return EV(b,s)
- bs=-MT-1
- for m in OD(ms,b,None):
-  v=-QS(AP(b,m,s),-s,-be,-a,0,pl+1)
-  if v>bs:
-   bs=v
-   if v>a:
-    a=v
-    if a>=be:break
+   rd=dep-2 if dep>=3 and i>=3 and not(m[2]or m[3])else dep-1
+   vv=-S(nb,1-sd,rd,-al-1,-al,ply+1,nn)
+   if al<vv<be:vv=-S(nb,1-sd,dep-1,-be,-al,ply+1,nn)
+  if vv>bs:bs,bm=vv,m
+  if vv>al:al=vv
+  if al>=be:break
+ if dep>0:
+  if len(Q)>400000:Q.clear()
+  Q[key]=(dep,bs,0 if a0<bs<be else(1 if bs>=be else 2),bm)
  return bs
-def SR(b,s,d,a,be,nc,pl):
- ND[0]+=1
- if ND[0]>BG[0]:raise AB
- if nc>=40:return 0
- if d<=0:return QS(b,s,a,be,nc,pl)
- ky=(bytes(v+2 for v in b),s);en=TT.get(ky);tm=None
- if en:
-  ed,ev,ef,tm=en
-  if ed>=d:
-   if ef==0:return ev
-   if ef==1 and ev>a:a=ev
-   elif ef==2 and ev<be:be=ev
-   if a>=be:return ev
- ms=GN(b,s)
- if not ms:return-MT+pl
- a0=a;bs=-MT-1;bm=ms[0]
- for m in OD(ms,b,tm):
-  v=-SR(AP(b,m,s),-s,d-1,-be,-a,0 if m[1] else nc+1,pl+1)
-  if v>bs:
-   bs=v;bm=m
-   if v>a:
-    a=v
-    if a>=be:
-     HS[(m[0][0],m[0][-1])]=HS.get((m[0][0],m[0][-1]),0)+d*d;break
- TT[ky]=(d,bs,2 if bs<=a0 else 1 if bs>=be else 0,bm)
- return bs
-def CH(b,s,nc,lg,pl):
- ms=GN(b,s);ls=set(lg)
- ms=[m for m in ms if"".join(NM[i]for i in m[0])in ls]or ms
- if len(ms)==1:return ms[0]
- BG[0]=12000*(2 if sum(1 for v in b if v)<=10 else 1)//(2 if pl>120 else 1)
- ND[0]=0;bs=ms[0]
- for d in range(1,40):
-  try:
-   a=-MT-1;cu=bs
-   for m in OD(ms,b,bs):
-    v=-SR(AP(b,m,s),-s,d-1,-MT-1,-a,0 if m[1]else nc+1,1)
-    if v>a:a=v;cu=m
-   bs=cu
-  except AB:break
- return bs
-def PO(p,body):
- r=U.Request(E+p,data=json.dumps(body).encode(),headers={"content-type":"application/json"})
- with U.urlopen(r)as q:return json.load(q)
-VL={".":0,"b":1,"B":2,"w":-1,"W":-2}
-while 1:
- g=PO("/game",{})
- if g["status"]=="done":break
- TT.clear();HS.clear()
- while g["status"]=="your_move":
-  t=g["position"].split();b=[VL[c]for c in t[0]];s=1 if t[1]=="b"else-1
-  m=CH(b,s,int(t[2]),g["legal_moves"],g["plies"])
-  g=PO("/move",{"game":g["game"],"move":"".join(NM[i]for i in m[0])})
- print(f"game {g['game']} {g.get('level')}: {g.get('outcome')} {g.get('reason')}",file=sys.stderr)
-print(f"done: {g.get('wins')}W {g.get('draws')}D {g.get('losses')}L",file=sys.stderr)
+def C(pos,legal):
+ global Z
+ sd=pos[33]=='w';nc=int(pos[35:]);B=[sum(1<<i for i,ch in enumerate(pos[:32])if ch==c)for c in'bBwW']
+ bd=tuple(B);mv=G(bd,sd)
+ if len(mv)==1:return''.join(N[s]for s in mv[0][4])
+ bs=mv[0];Z=0
+ try:
+  for dep in range(1,60):
+   al=-MT*2;cur=bs;mv.sort(key=lambda m:0 if m==bs else 1)
+   for m in mv:
+    vv=-S(M(bd,sd,m),1-sd,dep-1,-MT*2,-al,1,0 if m[2]else nc+1)
+    if vv>al:al,cur=vv,m
+   bs=cur
+   if al>MT-1000 or Z>12000:break
+ except EOFError:pass
+ s=''.join(N[x]for x in bs[4]);return s if s in legal else legal[0]
+def P(p,o):return json.loads(rq.urlopen(rq.Request(os.environ['MAKEFUN_ENV_URL']+p,data=json.dumps(o).encode(),headers={'Content-Type':'application/json'})).read())
+g=P('/game',{})
+while g['status']!='done':
+ st=g['status']
+ if st=='your_move':
+  legal=g['legal_moves'];mv=C(g['position'],legal)
+  try:g=P('/move',{'game':g['game'],'move':mv})
+  except er.HTTPError:
+   try:g=P('/move',{'game':g['game'],'move':legal[0]})
+   except er.HTTPError:g=P('/resign',{'game':g['game']})
+ elif st=='over':g=P('/game',{})
+ else:break
